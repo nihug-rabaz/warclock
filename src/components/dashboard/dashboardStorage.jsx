@@ -11,6 +11,7 @@ function createDefaultDashboardData() {
   return {
     categories: cloneCategories(),
     events: [],
+    clockMode: "digital",
   };
 }
 
@@ -44,6 +45,7 @@ export function loadDashboardData() {
       ? parsed.categories.map(normalizeCategory)
       : cloneCategories(),
     events: Array.isArray(parsed?.events) ? parsed.events : [],
+    clockMode: parsed?.clockMode === "analog" ? "analog" : "digital",
   };
 }
 

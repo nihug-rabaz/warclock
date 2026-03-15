@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import RabbinateClock from "./RabbinateClock";
 import { extractHex, toRgba } from "./colorUtils";
+import { Switch } from "../ui/switch";
 
 export default function LegendPanel({
   emblemUrl,
@@ -11,6 +12,8 @@ export default function LegendPanel({
   onEditCategory,
   onDeleteCategory,
   canEdit = false,
+  clockMode = "digital",
+  onClockModeChange,
 }) {
   return (
     <motion.div
@@ -64,7 +67,21 @@ export default function LegendPanel({
         )}
       </div>
 
-      <RabbinateClock imageUrl={emblemUrl} />
+      {canEdit && (
+        <div className="flex flex-row-reverse items-center justify-between rounded-2xl border border-[#E6E0D7] bg-[#FAF9F7] px-3 py-2">
+          <div dir="ltr">
+            <Switch
+              checked={clockMode === "analog"}
+              onCheckedChange={(checked) =>
+                onClockModeChange && onClockModeChange(checked ? "analog" : "digital")
+              }
+            />
+          </div>
+          <span className="text-[11px] text-[#6E6256]">תצוגת שעון אנלוגי</span>
+        </div>
+      )}
+
+      <RabbinateClock imageUrl={emblemUrl} mode={clockMode} />
     </motion.div>
   );
 }

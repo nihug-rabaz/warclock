@@ -8,9 +8,8 @@ const ICON_OPTIONS = [
   { value: "arrow", label: "\u05D7\u05E5" },
 ];
 
-export default function EventEditor({ currentDate, categories = [], existingEvents = [], onCreateEvent, onClose }) {
-  const [saving, setSaving] = useState(false);
-  const [createForm, setCreateForm] = useState({
+function buildInitialForm(currentDate, categories, existingEvents, initialEvent) {
+  const defaults = {
     title: "",
     date: currentDate,
     time: "00:00",
@@ -19,19 +18,53 @@ export default function EventEditor({ currentDate, categories = [], existingEven
     location: "",
     category: categories[0]?.value || "situation_report_command",
     icon_type: "refresh",
-    sort_order: 99,
+    sort_order: existingEvents.length + 1,
     recurring: false,
-  });
-  const [activeTab, setActiveTab] = useState("details");
+    content: "",
+    notes: "",
+    summary: "",
+    structure: "",
+  };
+  if (!initialEvent) return defaults;
+  return {
+    ...defaults,
+    title: initialEvent.title ?? "",
+    date: initialEvent.date ?? currentDate,
+    time: initialEvent.time ?? "00:00",
+    end_time: initialEvent.end_time ?? "",
+    participants: initialEvent.participants ?? "",
+    location: initialEvent.location ?? "",
+    category: initialEvent.category ?? defaults.category,
+    icon_type: initialEvent.icon_type ?? "refresh",
+    sort_order: initialEvent.sort_order ?? defaults.sort_order,
+    recurring: initialEvent.recurring ?? false,
+    content: initialEvent.content ?? "",
+    notes: initialEvent.notes ?? "",
+    summary: initialEvent.summary ?? "",
+    structure: initialEvent.structure ?? "",
+  };
+}
 
-  const handleCreate = async () => {
+export default function EventEditor({ currentDate, categories = [], existingEvents = [], initialEvent = null, onCreateEvent, onUpdateEvent, onAddCategory, onClose }) {
+  const [saving, setSaving] = useState(false);
+  const [createForm, setCreateForm] = useState(() =>
+    buildInitialForm(currentDate, categories, existingEvents, initialEvent)
+  );
+  const [activeTab, setActiveTab] = useState("details");
+  const isEdit = Boolean(initialEvent?.id);
+
+  const handleSubmit = async () => {
     if (!createForm.title || !createForm.time) return;
     setSaving(true);
-    await onCreateEvent({
-      ...createForm,
-      date: currentDate,
-      sort_order: existingEvents.length + 1,
-    });
+    if (isEdit) {
+      await onUpdateEvent(initialEvent.id, { ...createForm, date: createForm.date });
+    } else {
+      await onCreateEvent({
+        ...createForm,
+        date: currentDate,
+        sort_order: existingEvents.length + 1,
+      });
+    }
     setSaving(false);
     onClose();
   };
@@ -42,10 +75,10 @@ export default function EventEditor({ currentDate, categories = [], existingEven
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#8C7D6B]/10 bg-white/65 backdrop-blur-md">
           <div>
             <p className="text-xs text-[#8C7D6B] tracking-[0.2em] uppercase mb-1">
-              {"\u05D9\u05E6\u05D9\u05E8\u05D4"}
+              {isEdit ? "\u05E2\u05E8\u05D9\u05DB\u05D4" : "\u05D9\u05E6\u05D9\u05E8\u05D4"}
             </p>
             <h2 className="text-lg font-bold text-[#122033]">
-              {"\u05D9\u05E6\u05D9\u05E8\u05EA \u05DE\u05D5\u05E4\u05E2 \u05D7\u05D3\u05E9"}
+              {isEdit ? "\u05E2\u05E8\u05D9\u05DB\u05EA \u05DE\u05D5\u05E4\u05E2" : "\u05D9\u05E6\u05D9\u05E8\u05EA \u05DE\u05D5\u05E4\u05E2 \u05D7\u05D3\u05E9"}
             </h2>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-white rounded-2xl transition-colors">
@@ -129,6 +162,17 @@ export default function EventEditor({ currentDate, categories = [], existingEven
                     );
                   })}
                 </div>
+                {onAddCategory && (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={onAddCategory}
+                      className="text-xs px-3 py-1.5 rounded-2xl border border-dashed border-[#8C7D6B]/30 text-[#6E6256] hover:bg-white hover:text-[#1A1A1A] transition-colors"
+                    >
+                      {"\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4"}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <CardField label={"* \u05EA\u05D0\u05E8\u05D9\u05DA"}>
@@ -140,23 +184,27 @@ export default function EventEditor({ currentDate, categories = [], existingEven
                 />
               </CardField>
 
-              <CardField label={"* \u05E9\u05E2\u05EA \u05D4\u05EA\u05D7\u05DC\u05D4"}>
-                <input
-                  type="time"
-                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none"
-                  value={createForm.time}
-                  onChange={(e) => setCreateForm({ ...createForm, time: e.target.value })}
-                />
-              </CardField>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:col-span-2">
+                <CardField label={"* \u05E9\u05E2\u05EA \u05D4\u05EA\u05D7\u05DC\u05D4"}>
+                  <input
+                    type="time"
+                    dir="ltr"
+                    className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm text-left focus:outline-none"
+                    value={createForm.time}
+                    onChange={(e) => setCreateForm({ ...createForm, time: e.target.value })}
+                  />
+                </CardField>
 
-              <CardField label={"* \u05E9\u05E2\u05EA \u05E1\u05D9\u05D5\u05DD"}>
-                <input
-                  type="time"
-                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none"
-                  value={createForm.end_time}
-                  onChange={(e) => setCreateForm({ ...createForm, end_time: e.target.value })}
-                />
-              </CardField>
+                <CardField label={"* \u05E9\u05E2\u05EA \u05E1\u05D9\u05D5\u05DD"}>
+                  <input
+                    type="time"
+                    dir="ltr"
+                    className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm text-left focus:outline-none"
+                    value={createForm.end_time}
+                    onChange={(e) => setCreateForm({ ...createForm, end_time: e.target.value })}
+                  />
+                </CardField>
+              </div>
 
               <div className="md:col-span-2 rounded-[28px] border border-white/70 bg-white/70 p-4 shadow-sm">
                 <label className="text-xs font-medium text-gray-600 block mb-1.5">
@@ -253,12 +301,12 @@ export default function EventEditor({ currentDate, categories = [], existingEven
 
         <div className="px-6 py-4 border-t border-[#8C7D6B]/10 bg-white/70 backdrop-blur-md flex items-center justify-between">
           <button
-            onClick={handleCreate}
+            onClick={handleSubmit}
             disabled={saving || !createForm.title || !createForm.time}
             className="flex items-center gap-1.5 px-5 py-2.5 bg-[#2C5F8A] text-white text-sm font-medium rounded-2xl hover:bg-[#1A3A5C] disabled:opacity-50 transition-colors shadow-sm"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {"\u05D9\u05E6\u05D9\u05E8\u05EA \u05DE\u05D5\u05E4\u05E2"}
+            {isEdit ? "\u05E9\u05DE\u05D5\u05E8" : "\u05D9\u05E6\u05D9\u05E8\u05EA \u05DE\u05D5\u05E4\u05E2"}
           </button>
           <button onClick={onClose} className="px-4 py-2.5 text-sm text-gray-500 hover:bg-white rounded-2xl transition-colors">
             {"\u05D1\u05D9\u05D8\u05D5\u05DC"}

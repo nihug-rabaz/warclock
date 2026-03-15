@@ -19,10 +19,10 @@ export default function EventDetailPanel({ event, categories = [], onClose, onSa
   });
   const [saving, setSaving] = useState(false);
 
-  const MAX_NOTES = 50;
-  const MAX_SUMMARY = 50;
-  const MAX_PARTICIPANTS = 50;
-  const MAX_ACTIVATION = 50;
+  const MAX_NOTES = 400;
+  const MAX_SUMMARY = 400;
+  const MAX_PARTICIPANTS = 400;
+  const MAX_ACTIVATION = 100;
 
   const handleSave = async () => {
     setSaving(true);
@@ -139,7 +139,7 @@ export default function EventDetailPanel({ event, categories = [], onClose, onSa
             <Section title="לוג זמנים (אוטומטי)">
               <Field label="הערות">
                 <textarea
-                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-20"
+                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-32"
                   value={form.notes}
                   onChange={e => setForm({ ...form, notes: e.target.value.slice(0, MAX_NOTES) })}
                   placeholder="הכנס הערות..."
@@ -148,7 +148,7 @@ export default function EventDetailPanel({ event, categories = [], onClose, onSa
               </Field>
               <Field label="סיכום">
                 <textarea
-                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-20"
+                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-32"
                   value={form.summary}
                   onChange={e => setForm({ ...form, summary: e.target.value.slice(0, MAX_SUMMARY) })}
                   placeholder="הכנס סיכום..."
@@ -157,7 +157,7 @@ export default function EventDetailPanel({ event, categories = [], onClose, onSa
               </Field>
               <Field label="משתתפים">
                 <textarea
-                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-20"
+                  className="w-full rounded-2xl border border-[#8C7D6B]/12 bg-[#FAF9F7] px-4 py-3 text-sm focus:outline-none resize-none h-32"
                   value={form.participants}
                   onChange={e => setForm({ ...form, participants: e.target.value.slice(0, MAX_PARTICIPANTS) })}
                   placeholder="הכנס משתתפים..."

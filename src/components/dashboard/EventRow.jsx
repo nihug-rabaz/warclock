@@ -46,9 +46,19 @@ const ICONS = {
   arrow: ArrowLeft,
 };
 
-export default function EventRow({ event, index, onDelete, canEdit = false }) {
+export default function EventRow({ event, index, onDelete, onToggleClosed, canEdit = false }) {
   const [hovered, setHovered] = useState(false);
-  const style = CATEGORY_STYLES[event.category] || CATEGORY_STYLES.operations;
+  const baseStyle = CATEGORY_STYLES[event.category] || CATEGORY_STYLES.operations;
+  const style = event.closed
+    ? {
+        ...baseStyle,
+        glow: "from-[#C4C4C4]/26 via-[#E5E5E5] to-[#ECECEC]",
+        accentBg: "bg-[#D4D4D4]/30",
+        accentBorder: "border-[#9CA3AF]/60",
+        accent: "text-[#4B5563]",
+        line: "bg-[#9CA3AF]",
+      }
+    : baseStyle;
   const Icon = ICONS[event.icon_type] || RefreshCw;
 
   const timeRange = event.end_time
@@ -63,7 +73,9 @@ export default function EventRow({ event, index, onDelete, canEdit = false }) {
         transition={{ duration: 0.4, delay: index * 0.08, ease: "easeOut" }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className={`group relative overflow-hidden rounded-[28px] border border-white/80 bg-gradient-to-l ${style.glow} px-5 py-4 shadow-[0_14px_40px_rgba(15,23,42,0.08)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(15,23,42,0.12)] cursor-pointer`}
+        className={`group relative overflow-hidden rounded-[28px] border border-white/80 bg-gradient-to-l ${style.glow} px-5 py-4 shadow-[0_14px_40px_rgba(15,23,42,0.08)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(15,23,42,0.12)] cursor-pointer ${
+          event.closed ? "opacity-80" : ""
+        }`}
       >
         <div className={`absolute top-0 right-0 h-full w-1.5 ${style.line}`} />
 
@@ -73,10 +85,18 @@ export default function EventRow({ event, index, onDelete, canEdit = false }) {
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-[15px] md:text-base font-semibold text-[#122033] leading-snug truncate">
+            <p
+              className={`text-[15px] md:text-base font-semibold leading-snug truncate ${
+                event.closed ? "text-[#374151]" : "text-[#122033]"
+              }`}
+            >
               {event.title}
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#8C7D6B]">
+            <div
+              className={`mt-1 flex flex-wrap items-center gap-3 text-xs ${
+                event.closed ? "text-[#6B7280]" : "text-[#8C7D6B]"
+              }`}
+            >
               {event.location && (
                 <span className="flex items-center gap-1">
                   <MapPin className="h-3 w-3" />
@@ -108,10 +128,38 @@ export default function EventRow({ event, index, onDelete, canEdit = false }) {
 
             <div className="rounded-2xl border border-[#8C7D6B]/10 bg-white/90 px-4 py-2 text-center shadow-sm">
               <div className="text-[10px] font-semibold tracking-[0.18em] text-[#8C7D6B] uppercase">שעה</div>
-              <div className="font-mono text-lg font-bold tracking-[0.15em] text-[#122033]">{event.time}</div>
+              <div
+                className={`font-mono text-lg font-bold tracking-[0.15em] ${
+                  event.closed ? "text-[#374151]" : "text-[#122033]"
+                }`}
+              >
+                {event.time}
+              </div>
             </div>
           </div>
         </div>
+
+        {event.closed && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-[1px]">
+            <div className="flex flex-col items-center gap-2">
+              <span className="px-4 py-2 rounded-2xl border border-white/40 bg-black/60 text-[13px] font-semibold text-white tracking-[0.18em]">
+                משימה סגורה
+              </span>
+              {canEdit && onToggleClosed && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleClosed(event.id, false);
+                  }}
+                  className="px-3 py-1.5 rounded-2xl border border-white/50 bg-white/90 text-[11px] font-medium text-[#111827] hover:bg-white"
+                >
+                  פתיחת משימה
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </motion.div>
 
       <AnimatePresence>

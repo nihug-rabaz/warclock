@@ -1,8 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
-export default function DateNavigator({ currentDate, onDateChange }) {
+export default function DateNavigator({ currentDate, onDateChange, eventDates }) {
+  const [open, setOpen] = useState(false);
+
+  const toIsoDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
   const formatDate = (date) => {
     const d = new Date(date);
     const day = d.getDate().toString().padStart(2, "0");
@@ -83,40 +93,73 @@ export default function DateNavigator({ currentDate, onDateChange }) {
   const navigate = (direction) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + direction);
-    onDateChange(d.toISOString().split("T")[0]);
+    onDateChange(toIsoDate(d));
+  };
+
+  const hasEvents = (day) => {
+    if (!eventDates) return false;
+    const iso = toIsoDate(day);
+    return eventDates.has(iso);
   };
 
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/75 px-2 py-2 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-md" dir="rtl">
-      <Button
+    <Popover open={open} onOpenChange={setOpen}>
+      <div className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/75 px-2 py-2 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-md" dir="rtl">
+        <Button
         variant="ghost"
         size="icon"
         onClick={() => navigate(-1)}
         className="h-10 w-10 rounded-xl text-[#6E6256] hover:bg-[#8C7D6B]/10 hover:text-[#1A1A1A]"
       >
-        <ChevronRight className="h-5 w-5" />
-      </Button>
+          <ChevronRight className="h-5 w-5" />
+        </Button>
 
-      <div className="min-w-[150px] px-2 text-left text-[#122033]" dir="rtl">
-        <div className="text-[11px] font-semibold tracking-[0.18em] text-[#8C7D6B] uppercase">
-          {getDayName(currentDate)}
-        </div>
-        <div className="font-mono text-base font-bold tracking-[0.18em]">
-          {formatDate(currentDate)}
-        </div>
-        <div className="text-[11px] font-medium text-[#8C7D6B] mt-0.5">
-          {getHebrewDate(currentDate)}
-        </div>
-      </div>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="flex-1 min-w-[150px] px-2 text-center text-[#122033] rounded-xl hover:bg-[#F4F1EC] transition-colors"
+            dir="rtl"
+          >
+            <div className="text-[11px] font-semibold tracking-[0.18em] text-[#8C7D6B] uppercase">
+              {getDayName(currentDate)}
+            </div>
+            <div className="font-mono text-base font-bold tracking-[0.18em]">
+              {formatDate(currentDate)}
+            </div>
+            <div className="text-[11px] font-medium text-[#8C7D6B] mt-0.5">
+              {getHebrewDate(currentDate)}
+            </div>
+          </button>
+        </PopoverTrigger>
 
-      <Button
+        <Button
         variant="ghost"
         size="icon"
         onClick={() => navigate(1)}
         className="h-10 w-10 rounded-xl text-[#6E6256] hover:bg-[#8C7D6B]/10 hover:text-[#1A1A1A]"
       >
-        <ChevronLeft className="h-5 w-5" />
-      </Button>
-    </div>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+      </div>
+
+      <PopoverContent align="start" side="bottom" className="w-auto p-2" dir="rtl">
+        <Calendar
+          mode="single"
+          selected={new Date(currentDate)}
+          onSelect={(day) => {
+            if (!day) return;
+            onDateChange(toIsoDate(day));
+            setOpen(false);
+          }}
+          modifiers={{
+            hasEvents,
+          }}
+          modifiersClassNames={{
+            hasEvents:
+              "relative after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:h-1 after:w-1 after:rounded-full after:bg-[#2C5F8A]",
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }

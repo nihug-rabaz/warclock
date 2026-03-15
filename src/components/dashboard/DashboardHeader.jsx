@@ -2,12 +2,12 @@ import React from "react";
 import LiveClock from "./LiveClock";
 import DateNavigator from "./DateNavigator";
 
-export default function DashboardHeader({ currentDate, onDateChange }) {
+export default function DashboardHeader({ currentDate, onDateChange, eventDates }) {
   return (
     <header className="relative z-50 px-4 md:px-8 pt-6" dir="rtl">
       <div className="relative mx-auto max-w-[1400px] rounded-[32px] border border-white/70 bg-white/72 px-4 md:px-8 py-4 shadow-[0_24px_60px_rgba(15,23,42,0.10)] backdrop-blur-xl">
         <div className="relative flex items-center justify-between gap-4" dir="ltr">
-          <DateNavigator currentDate={currentDate} onDateChange={onDateChange} />
+          <DateNavigator currentDate={currentDate} onDateChange={onDateChange} eventDates={eventDates} />
 
           <div className="hidden md:block absolute left-1/2 -translate-x-1/2">
             <LiveClock />

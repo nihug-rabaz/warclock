@@ -11,6 +11,7 @@ import ActionToolbar from "../components/dashboard/ActionToolbar";
 import EventDetailPanel from "../components/dashboard/EventDetailPanel";
 import { createEventId, loadDashboardData, saveDashboardData } from "../components/dashboard/dashboardStorage";
 import CategoryEditor from "../components/dashboard/CategoryEditor";
+import EventPicker from "../components/dashboard/EventPicker";
 
 const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD ?? "EK_rabaz123";
 
@@ -29,9 +30,13 @@ export default function Dashboard() {
   const [adminPassword, setAdminPassword] = useState("");
   const [adminError, setAdminError] = useState("");
   const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [showEventPicker, setShowEventPicker] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
 
   const categories = dashboardData.categories || [];
   const events = dashboardData.events || [];
+  const clockMode = dashboardData.clockMode || "digital";
+  const eventDates = new Set(events.map((event) => event.date));
 
   const sortedEvents = events
     .filter((event) => event.date === currentDate)
@@ -107,6 +112,13 @@ export default function Dashboard() {
     });
   };
 
+  const handleClockModeChange = (mode) => {
+    updateDashboardData((current) => ({
+      ...current,
+      clockMode: mode === "analog" ? "analog" : "digital",
+    }));
+  };
+
   const handleUpdateEvent = async (eventId, updates) => {
     updateDashboardData((current) => ({
       ...current,
@@ -127,10 +139,13 @@ export default function Dashboard() {
     }
   };
 
-  const handleCloseSection = async () => {
-    const lastEvent = sortedEvents[sortedEvents.length - 1];
-    if (!lastEvent) return;
-    await handleDeleteEvent(lastEvent.id);
+  const handleToggleClosed = async (eventId, closed) => {
+    updateDashboardData((current) => ({
+      ...current,
+      events: current.events.map((event) =>
+        event.id === eventId ? { ...event, closed } : event
+      ),
+    }));
   };
 
   const playTaDam = () => {
@@ -217,14 +232,29 @@ export default function Dashboard() {
         <DashboardHeader
           currentDate={currentDate}
           onDateChange={setCurrentDate}
+          eventDates={eventDates}
         />
 
-        <ActionToolbar
-          onEditEvents={() => setShowEditor(true)}
-          onAddEvent={() => setShowEditor(true)}
-          onCloseSection={handleCloseSection}
-          hasEvents={sortedEvents.length > 0}
-        />
+        {isAdmin && (
+          <ActionToolbar
+            onEditEvents={() => {
+              if (sortedEvents.length === 0) return;
+              setSelectedEvent(null);
+              setShowEditor(false);
+              setShowEventPicker(true);
+            }}
+            onAddEvent={() => {
+              setEditingEvent(null);
+              setShowEditor(true);
+            }}
+          onCloseSection={() => {
+            if (sortedEvents.length === 0) return;
+            setShowEventPicker(true);
+          }}
+            hasEvents={sortedEvents.length > 0}
+            canEdit
+          />
+        )}
 
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-6 md:py-8 print:px-2 print:py-2">
           <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
@@ -237,6 +267,8 @@ export default function Dashboard() {
                   onEditCategory={(category) => setEditingCategory(category)}
                   onDeleteCategory={handleDeleteCategory}
                   canEdit={isAdmin}
+                  clockMode={clockMode}
+                  onClockModeChange={isAdmin ? handleClockModeChange : null}
                 />
               </div>
             </div>
@@ -251,12 +283,14 @@ export default function Dashboard() {
                       className="text-center py-20 rounded-[28px] bg-[#FAF9F7] border border-dashed border-[#8C7D6B]/20"
                     >
                       <p className="text-[#6E6256] text-sm md:text-base">{"\u05D0\u05D9\u05DF \u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD \u05DE\u05EA\u05D5\u05DB\u05E0\u05E0\u05D9\u05DD \u05DC\u05D9\u05D5\u05DD \u05D6\u05D4"}</p>
-                      <button
-                        onClick={() => setShowEditor(true)}
-                        className="mt-5 px-5 py-2.5 bg-[#2C5F8A] text-white text-sm rounded-2xl hover:bg-[#1A3A5C] transition-colors shadow-sm"
-                      >
-                        {"+ \u05D4\u05D5\u05E1\u05E3 \u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD"}
-                      </button>
+                      {isAdmin && (
+                        <button
+                          onClick={() => setShowEditor(true)}
+                          className="mt-5 px-5 py-2.5 bg-[#2C5F8A] text-white text-sm rounded-2xl hover:bg-[#1A3A5C] transition-colors shadow-sm"
+                        >
+                          {"+ \u05D4\u05D5\u05E1\u05E3 \u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD"}
+                        </button>
+                      )}
                     </motion.div>
                   ) : (
                     <AnimatePresence mode="wait">
@@ -279,6 +313,7 @@ export default function Dashboard() {
                               event={event}
                               index={index}
                               onDelete={handleDeleteEvent}
+                              onToggleClosed={handleToggleClosed}
                               canEdit={isAdmin}
                             />
                           </div>
@@ -300,8 +335,26 @@ export default function Dashboard() {
           currentDate={currentDate}
           categories={categories}
           existingEvents={sortedEvents}
+          initialEvent={editingEvent}
           onCreateEvent={handleCreateEvent}
-          onClose={() => setShowEditor(false)}
+          onUpdateEvent={handleUpdateEvent}
+          onAddCategory={isAdmin ? () => setShowCategoryEditor(true) : null}
+          onClose={() => {
+            setShowEditor(false);
+            setEditingEvent(null);
+          }}
+        />
+      )}
+
+      {isAdmin && sortedEvents.length > 0 && showEventPicker && (
+        <EventPicker
+          events={sortedEvents.filter((event) => !event.closed)}
+          title={"בחר אירוע לסגירה"}
+          subtitle={"לחיצה על אירוע תהפוך אותו לסגור"}
+          onSelect={(event) => {
+            handleToggleClosed(event.id, true);
+          }}
+          onClose={() => setShowEventPicker(false)}
         />
       )}
 
